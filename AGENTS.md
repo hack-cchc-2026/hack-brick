@@ -18,6 +18,7 @@ Toda interacción con la base de datos y Storage pasa por el backend.
 
 ## Reglas
 - Respeta los contratos de `frontend/src/api/services.js` y los esquemas del backend.
+- Consulta siempre `docs/contratos-io.md` y `docs/modelos-servicios-apis.md` antes de diseñar o modificar modelos, servicios, APIs o integraciones; mantenlos coherentes cuando cambien contratos o arquitectura.
 - No pongas claves ni acceso directo a Supabase en el frontend; nunca publiques secretos.
 - Toda transición o edición de observación debe quedar en su historial.
 - Asignar y cerrar requiere acción humana explícita; la IA solo propone.
