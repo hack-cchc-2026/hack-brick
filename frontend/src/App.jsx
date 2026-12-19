@@ -14,6 +14,7 @@ export default function App() {
   const [giro, setGiro] = useState(0);
   const [elegido, setElegido] = useState(null);
   const [destino, setDestino] = useState(null);
+  const [navegacion, setNavegacion] = useState(null);
   const temporizador = useRef();
 
   const inicio = useDatos(async () => {
@@ -57,7 +58,7 @@ export default function App() {
   );
 
   return (
-    <>
+    <div className={`app app-${rol}`}>
       <header className="barra">
         <div className="sesion">
           <span className="sesion-rol">{esAdmin ? "Administrador" : "Propietario"}</span>
@@ -75,28 +76,31 @@ export default function App() {
             </select>
           )}
         </div>
-        <span className="marca">BrickIA</span>
+        <div className="navegacion" ref={setNavegacion} />
         <Bandeja key={rol + destinatario} avisos={avisos} alAbrir={abrir} conAvisos={!fase} />
+        <span className="marca">BrickIA</span>
       </header>
 
-      {inicio.error && (
-        <p className="aviso-error" role="alert">
-          {inicio.error} <button className="enlace" onClick={inicio.recargar}>Reintentar</button>
-        </p>
-      )}
-      {inicio.datos && !inicio.datos.salud.ia_configurada && esAdmin && (
-        <p className="aviso-ia">El agente no tiene clave de Gemini. Las solicitudes llegan sin análisis y se clasifican a mano.</p>
-      )}
+      <div className="contenido">
+        {inicio.error && (
+          <p className="aviso-error" role="alert">
+            {inicio.error} <button className="enlace" onClick={inicio.recargar}>Reintentar</button>
+          </p>
+        )}
+        {inicio.datos && !inicio.datos.salud.ia_configurada && esAdmin && (
+          <p className="aviso-ia">El agente no tiene clave de Gemini. Las solicitudes llegan sin análisis y se clasifican a mano.</p>
+        )}
 
-      <main className={`rueda ${fase && `rueda-${fase}`}`}>
-        {inicio.datos &&
-          (esAdmin ? (
-            <Administrador catalogo={inicio.datos.catalogo} version={avisos?.[0]?.id} destino={destino} />
-          ) : (
-            <Propietario key={actual.id} propietario={actual} catalogo={inicio.datos.catalogo} version={avisos?.[0]?.id} destino={destino} />
-          ))}
-      </main>
+        <main className={`rueda ${fase && `rueda-${fase}`}`}>
+          {inicio.datos &&
+            (esAdmin ? (
+              <Administrador catalogo={inicio.datos.catalogo} version={avisos?.[0]?.id} destino={destino} navegacion={navegacion} />
+            ) : (
+              <Propietario key={actual.id} propietario={actual} catalogo={inicio.datos.catalogo} version={avisos?.[0]?.id} destino={destino} />
+            ))}
+        </main>
+      </div>
       <Girador giro={giro} alGirar={cambiar} hacia={esAdmin ? "propietario" : "administrador"} />
-    </>
+    </div>
   );
 }

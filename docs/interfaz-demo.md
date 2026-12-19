@@ -1,6 +1,6 @@
 # Interfaz de la demo
 
-**Estado:** especificación aprobada por el equipo, pendiente de implementar.
+**Estado:** especificación aprobada por el equipo, implementada.
 
 ## Sesión simulada
 
@@ -23,3 +23,11 @@
 ## Fuera de esta especificación
 
 - Los avisos a subcontratistas (WhatsApp, Telegram o Gmail) son otra funcionalidad y tienen su propia spec.
+
+## Estilo visual
+
+- **Colores:** solo la paleta del equipo, definida como variables al inicio de `frontend/src/estilos.css`. Terracota para la acción principal y el riesgo alto; carbón para la barra y la captura de la foto; arenas para los fondos.
+- **Animaciones:** la única es el giro al cambiar de rol. No agregar otras.
+- **Administrador:** barra lateral con la sesión arriba a la izquierda. La foto y la decisión se ven juntas.
+- **Avisos:** abajo a la derecha, para no tapar la decisión.
+- **Guías:** las skills de `.claude/skills`, en especial `emil-design-eng`, `apple-design` y `mobile-native`.

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, urlFoto } from "../api/servicios.js";
 import { Avance, Error, Riesgo } from "../componentes/Piezas.jsx";
 import { contar, fecha } from "../formato.js";
@@ -8,7 +9,7 @@ import DetalleCaso from "./DetalleCaso.jsx";
 const PESTANAS = { solicitudes: "Solicitudes", casos: "Casos", alertas: "Alertas" };
 const esperaDecision = (f) => f.foto_pendiente || f.estado === "En diagnóstico";
 
-export default function Administrador({ catalogo, version, destino }) {
+export default function Administrador({ catalogo, version, destino, navegacion }) {
   const [pestana, setPestana] = useState("solicitudes");
   const [abierto, setAbierto] = useState(null);
   const [permiso, setPermiso] = useState("");
@@ -47,14 +48,20 @@ export default function Administrador({ catalogo, version, destino }) {
 
   return (
     <div className="administrador">
-      <nav className="pestanas" aria-label="Panel del administrador">
-        {Object.entries(PESTANAS).map(([clave, nombre]) => (
-          <button key={clave} aria-current={pestana === clave ? "page" : undefined} onClick={() => ir(clave)}>
-            {nombre}
-            {clave === "solicitudes" && pendientes.length > 0 && <span className="cuenta">{pendientes.length}</span>}
-          </button>
-        ))}
-      </nav>
+      {/* La navegación vive en la barra, junto a la sesión. */}
+      {navegacion &&
+        createPortal(
+          <nav className="pestanas" aria-label="Panel del administrador">
+            {Object.entries(PESTANAS).map(([clave, nombre]) => (
+              <button key={clave} aria-current={pestana === clave ? "page" : undefined} onClick={() => ir(clave)}>
+                {nombre}
+                {clave === "solicitudes" && pendientes.length > 0 && <span className="cuenta">{pendientes.length}</span>}
+              </button>
+            ))}
+          </nav>,
+          navegacion,
+        )}
+      {!abierto && <h1 className="titulo-vista">{PESTANAS[pestana]}</h1>}
       <Error>{fallas.error || permisos.error}</Error>
 
       {pestana === "solicitudes" && (
@@ -129,7 +136,7 @@ function Casos({ fallas, permisos, permiso, setPermiso, orden, setOrden, alAbrir
           <tbody>
             {resumen.map((p) => (
               <tr key={p.id}>
-                <td><strong>{p.proyecto}</strong><small>{p.numero}, {p.comuna}</small></td>
+                <td><button className="enlace" onClick={() => setPermiso(String(p.id))}>{p.proyecto}</button><small>{p.numero}, {p.comuna}</small></td>
                 <td className="numero">{p.no_resueltas}</td>
                 <td className="numero">{p.propietarios_afectados}</td>
                 <td>
@@ -185,7 +192,12 @@ function Alertas({ version, alVerPermiso }) {
       <ul className="alertas">
         {datos.alertas.map((a) => (
           <li key={a.id} className={a.umbral === 6 ? "alerta-seis" : ""}>
-            <span className="alerta-cifra">{a.propietarios_afectados}</span>
+            <span className="alerta-cifra">
+              <strong>{a.propietarios_afectados}</strong>
+              <span className="medidor" aria-hidden="true">
+                {[1, 2, 3, 4, 5, 6].map((n) => <i key={n} className={n <= a.propietarios_afectados ? "lleno" : ""} />)}
+              </span>
+            </span>
             <div>
               <strong>{a.proyecto}, {a.comuna}</strong>
               <span>{a.umbral === 6 ? "Umbral de demanda colectiva alcanzado" : "Alerta preventiva desde 4 propietarios"}</span>

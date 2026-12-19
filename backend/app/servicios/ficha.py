@@ -19,8 +19,8 @@ from app.servicios.fallas import CHILE, hoy
 from app.servicios.registros import ADMINISTRADOR, anotar
 
 PENDIENTE = "Pendiente"
-AZUL, GRIS, LINEA = HexColor("#14213d"), HexColor("#5b6475"), HexColor("#d5dae3")
-_base = ParagraphStyle("base", fontName="Helvetica", fontSize=8.5, leading=11, textColor=AZUL)
+TINTA, GRIS, LINEA = HexColor("#252629"), HexColor("#565759"), HexColor("#E8D9CC")
+_base = ParagraphStyle("base", fontName="Helvetica", fontSize=8.5, leading=11, textColor=TINTA)
 _etiqueta = ParagraphStyle("etiqueta", parent=_base, textColor=GRIS)
 _titulo = ParagraphStyle("titulo", parent=_base, fontName="Helvetica-Bold", fontSize=15, leading=19)
 _seccion = ParagraphStyle("seccion", parent=_base, fontName="Helvetica-Bold", fontSize=9, textColor=white)
@@ -50,7 +50,7 @@ def _bloque(titulo: str, campos: Campos) -> KeepTogether:
         TableStyle(
             [
                 ("SPAN", (0, 0), (1, 0)),
-                ("BACKGROUND", (0, 0), (1, 0), AZUL),
+                ("BACKGROUND", (0, 0), (1, 0), TINTA),
                 ("LINEBELOW", (0, 1), (-1, -1), 0.4, LINEA),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("TOPPADDING", (0, 0), (-1, -1), 3),

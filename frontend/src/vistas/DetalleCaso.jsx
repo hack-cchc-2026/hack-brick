@@ -31,64 +31,64 @@ export default function DetalleCaso({ id, catalogo, version, alCambiar }) {
         <Avance estado={caso.estado} />
       </header>
 
-      <Fotos fotos={caso.fotos} />
-
-      <section className="decision" aria-label="Decisión">
-        {caso.foto_pendiente === "problema" && <DecidirProblema key={`${caso.foto_id}-${caso.codigo}`} {...props} catalogo={catalogo} />}
-        {caso.estado === "En diagnóstico" && caso.propuesta && <DecidirPropuesta key={`${caso.propuesta.id}-${caso.propuesta.estado}`} {...props} />}
-        {caso.foto_pendiente === "despues" && <DecidirReparacion key={caso.foto_id} {...props} />}
-        {caso.estado === "Requiere más evidencia" && <p>Esperando una nueva foto del propietario.</p>}
-        {caso.estado === "En reparación" && !caso.foto_pendiente && (
-          <p>{caso.subcontratista} tiene plazo hasta el {fecha(caso.plazo_solucion)}. El propietario enviará la foto «después».</p>
-        )}
-        {cerrado && <p>Caso resuelto el {fecha(caso.fecha_solucion)} por {caso.subcontratista}.</p>}
-        <Error>{accion.error}</Error>
-      </section>
-
-      {caso.analisis && <Analisis analisis={caso.analisis} />}
-      {caso.descripcion && <section><h2>Comentario del propietario</h2><p>{caso.descripcion}</p></section>}
-
-      <section>
-        <h2>Datos del caso</h2>
-        <dl className="ficha-datos">
-          <div><dt>Reportada</dt><dd>{fechaHora(caso.fecha_reporte)}</dd></div>
-          <div><dt>Severidad</dt><dd>{SEVERIDADES[caso.severidad] ?? "Sin definir"}</dd></div>
-          <div><dt>Subcontratista</dt><dd>{caso.subcontratista ?? "Sin asignar"}</dd></div>
-          <div><dt>Plazo de solución</dt><dd>{fecha(caso.plazo_solucion)}</dd></div>
-          <div><dt>Solución real</dt><dd>{caso.fecha_solucion ? fechaHora(caso.fecha_solucion) : "Pendiente"}</dd></div>
-          <div><dt>Rechazos de servicio</dt><dd>{caso.rechazos_servicio}</dd></div>
-        </dl>
-      </section>
-
-      <Afectados key={caso.vecinos.filter((v) => v.afectado).map((v) => v.id).join()} {...props} cerrado={cerrado} />
-
-      <section>
-        <h2>Ficha técnica del fallo</h2>
-        <button className="secundario" disabled={!cerrado || accion.ocupado} onClick={() => hacer(() => api.generarFicha(id))}>
-          {caso.fichas.length ? "Generar otra versión" : "Generar ficha"}
-        </button>
-        {!cerrado && <p className="datos">Disponible cuando apruebes la foto «después» y el caso quede cerrado.</p>}
-        {caso.fichas.length > 0 && (
-          <ul className="fichas">
-            {caso.fichas.map((f) => (
-              <li key={f.id}><a href={urlFicha(f.id)} target="_blank" rel="noreferrer">Abrir ficha del {fechaHora(f.creada_en)}</a></li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section>
-        <h2>Historial</h2>
-        <ol className="historial">
-          {caso.historial.map((h, i) => (
-            <li key={caso.historial.length - i}>
-              <strong>{h.accion}</strong>
-              {h.detalle && <span>{h.detalle}</span>}
-              <small>{h.actor}, {fechaHora(h.creada_en)}</small>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <div className="detalle-cuerpo">
+        <div className="evidencia">
+          <Fotos fotos={caso.fotos} />
+          {caso.descripcion && <section><h2>Comentario del propietario</h2><p>{caso.descripcion}</p></section>}
+          {caso.analisis && <Analisis analisis={caso.analisis} />}
+          <section>
+            <h2>Datos del caso</h2>
+            <dl className="ficha-datos">
+              <div><dt>Reportada</dt><dd>{fechaHora(caso.fecha_reporte)}</dd></div>
+              <div><dt>Severidad</dt><dd>{SEVERIDADES[caso.severidad] ?? "Sin definir"}</dd></div>
+              <div><dt>Subcontratista</dt><dd>{caso.subcontratista ?? "Sin asignar"}</dd></div>
+              <div><dt>Plazo de solución</dt><dd>{fecha(caso.plazo_solucion)}</dd></div>
+              <div><dt>Solución real</dt><dd>{caso.fecha_solucion ? fechaHora(caso.fecha_solucion) : "Pendiente"}</dd></div>
+              <div><dt>Rechazos de servicio</dt><dd>{caso.rechazos_servicio}</dd></div>
+            </dl>
+          </section>
+        </div>
+        <div className="gestion">
+          <section className="decision" aria-label="Decisión">
+            {caso.foto_pendiente === "problema" && <DecidirProblema key={`${caso.foto_id}-${caso.codigo}`} {...props} catalogo={catalogo} />}
+            {caso.estado === "En diagnóstico" && caso.propuesta && <DecidirPropuesta key={`${caso.propuesta.id}-${caso.propuesta.estado}`} {...props} />}
+            {caso.foto_pendiente === "despues" && <DecidirReparacion key={caso.foto_id} {...props} />}
+            {caso.estado === "Requiere más evidencia" && <p>Esperando una nueva foto del propietario.</p>}
+            {caso.estado === "En reparación" && !caso.foto_pendiente && (
+              <p>{caso.subcontratista} tiene plazo hasta el {fecha(caso.plazo_solucion)}. El propietario enviará la foto «después».</p>
+            )}
+            {cerrado && <p>Caso resuelto el {fecha(caso.fecha_solucion)} por {caso.subcontratista}.</p>}
+            <Error>{accion.error}</Error>
+          </section>
+          <Afectados key={caso.vecinos.filter((v) => v.afectado).map((v) => v.id).join()} {...props} cerrado={cerrado} />
+          <section>
+            <h2>Ficha técnica del fallo</h2>
+            <button className="secundario" disabled={!cerrado || accion.ocupado} onClick={() => hacer(() => api.generarFicha(id))}>
+              {caso.fichas.length ? "Generar otra versión" : "Generar ficha"}
+            </button>
+            {!cerrado && <p className="datos">Disponible cuando apruebes la foto «después» y el caso quede cerrado.</p>}
+            {caso.fichas.length > 0 && (
+              <ul className="fichas">
+                {caso.fichas.map((f) => (
+                  <li key={f.id}><a href={urlFicha(f.id)} target="_blank" rel="noreferrer">Abrir ficha del {fechaHora(f.creada_en)}</a></li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section>
+            <h2>Historial</h2>
+            <ol className="historial">
+              {caso.historial.map((h, i) => (
+                <li key={caso.historial.length - i}>
+                  <strong>{h.accion}</strong>
+                  {h.detalle && <span>{h.detalle}</span>}
+                  <small>{h.actor}, {fechaHora(h.creada_en)}</small>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      </div>
     </article>
   );
 }
