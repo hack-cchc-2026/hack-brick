@@ -2,8 +2,19 @@
 
 ## Proyecto
 Aplicación para gestionar observaciones de postventa residencial en Chile.
-Frontend React/Vite; backend FastAPI con PostgreSQL y Supabase Storage.
-Toda interacción con la base de datos y Storage pasa por el backend.
+- Frontend: Vite + React.
+- Backend: FastAPI.
+- Base de datos y almacenamiento: Supabase. El esquema se define durante el desarrollo, según la documentación del proyecto.
+- Toda interacción con la base de datos y el almacenamiento pasa por el backend.
+- Los principios no negociables están en `docs/constitution.md`.
+
+## Alcance
+- La etapa del producto es siempre `postventa`; no introducir alcances ajenos.
+- En esta etapa solo se atienden cerámicas y errores en puertas, las fallas más frecuentes.
+- El único semáforo considerado es el riesgo de escalamiento. No se usa el riesgo de repetición.
+- Flujo: el propietario sube fotos de la falla; el agente identifica la falla y propone, consultando Supabase, el subcontratista más indicado; el administrador aprueba la propuesta, genera el acta y crea usuarios y contraseñas.
+- Umbrales: la alerta se genera con 4 propietarios afectados por una misma falla en un mismo conjunto, para prevenir. La demanda colectiva requiere 6 propietarios afectados (Ley 20.443).
+- No se usa Telegram ni otros canales de mensajería en esta etapa.
 
 ## Comandos
 - Frontend: `Set-Location frontend; npm.cmd run dev`
@@ -11,22 +22,27 @@ Toda interacción con la base de datos y Storage pasa por el backend.
 - Tests backend: `Set-Location backend; .\.venv\Scripts\python.exe -m unittest discover -s tests -v`
 - Backend: `Set-Location backend; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload`
 
+Los comandos aplican cuando existan `frontend/` y `backend/` en el repositorio.
+
 ## Estilo
 - Mantén módulos pequeños, responsabilidades claras y tipos explícitos en Python.
-- Conserva los patrones, nombres y formato existentes; mensajes de interfaz en español.
-- La etapa del producto es siempre `postventa`; no introducir alcances ajenos.
+- Todo el código va en español: identificadores, nombres de tablas y columnas, comentarios, mensajes de interfaz y errores de API.
+- Conserva los patrones y el formato existentes.
 
 ## Reglas
-- Respeta los contratos de `frontend/src/api/services.js` y los esquemas del backend.
+- Consulta `docs/constitution.md` antes de diseñar o modificar cualquier parte del sistema, y respeta sus seis principios.
+- Antes de implementar, consulta las especificaciones de `docs/`; toda funcionalidad nace de una spec.
+- Los contratos de la API se documentan en `docs/`; el cliente del frontend vive en `frontend/src/api/` y debe respetar esos contratos.
 - No pongas claves ni acceso directo a Supabase en el frontend; nunca publiques secretos.
 - Toda transición o edición de observación debe quedar en su historial.
 - Asignar y cerrar requiere acción humana explícita; la IA solo propone.
-- Coordina cambios de modelos ORM con `backend/sql/01_schema_rls.sql`.
-- Trabaja por módulo, evita editar simultáneamente archivos compartidos y commits ajenos.
+- Coordina cambios de modelos ORM con el esquema SQL de Supabase en el mismo cambio.
+- Trabaja por módulo y evita editar simultáneamente archivos compartidos.
 
 ## Convenciones de Git
 - Sigue Gitflow: usa `main`, `develop` y ramas `feature/`, `release/` o `hotfix/`.
-- Escribe commits con Conventional Commits: `<tipo>(alcance): descripción`.
+- Excepción única: el reinicio inicial del repositorio se hizo directamente en `main`, con aprobación explícita. Desde ahí, todo cambio pasa por ramas de Gitflow.
+- Escribe commits con Conventional Commits: `<tipo>(alcance): descripción`, con la descripción en español.
 - No hagas merge ni subas cambios automáticamente; solicita aprobación explícita.
 - Nunca uses `git push --force` ni variantes para sobrescribir cambios remotos.
 
