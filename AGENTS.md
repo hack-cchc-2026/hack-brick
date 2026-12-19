@@ -4,7 +4,8 @@
 Aplicación para gestionar observaciones de postventa residencial en Chile.
 - Frontend: Vite + React.
 - Backend: FastAPI.
-- Base de datos y almacenamiento: Supabase. El esquema se define durante el desarrollo, según la documentación del proyecto.
+- Base de datos y almacenamiento: Supabase. El esquema `brickia` se define en `backend/sql/001_esquema.sql`; no usar las tablas de `public`.
+- Visión: Gemini, solo desde el backend. El subcontratista se elige con reglas, no con un modelo. Ver `docs/plan-demo.md`.
 - Toda interacción con la base de datos y el almacenamiento pasa por el backend.
 - Los principios no negociables están en `docs/constitution.md`.
 
@@ -12,20 +13,19 @@ Aplicación para gestionar observaciones de postventa residencial en Chile.
 - La etapa del producto es siempre `postventa`; no introducir alcances ajenos.
 - En esta etapa solo se atienden cerámicas y errores en puertas, las fallas más frecuentes.
 - El único semáforo considerado es el riesgo de escalamiento. No se usa el riesgo de repetición.
-- Roles de vista: propietario (sube fotos de sus fallas) y administrador (verifica, aprueba, genera el acta y crea usuarios y contraseñas).
+- Roles de vista: propietario (sube fotos de sus fallas) y administrador (verifica, aprueba y genera la ficha). Crear usuarios queda fuera de la demo.
 - Flujo: el propietario sube fotos de la falla; el agente identifica la falla con el catálogo de `docs/catalogo-fallas.md` y propone, consultando la tabla de subcontratistas en Supabase, el subcontratista más indicado; el administrador aprueba la propuesta.
-- Subcontratistas: no tienen acceso a la aplicación. Existe una tabla de subcontratistas en Supabase, que el agente usa para determinar el mejor; su diseño se define durante el desarrollo.
-- Umbrales: la alerta se genera con 4 propietarios afectados por una misma falla en un mismo conjunto, para prevenir. La demanda colectiva requiere 6 propietarios afectados (Ley 20.443).
+- Subcontratistas: no tienen acceso a la aplicación. La tabla `subcontratistas` alimenta la elección del mejor.
+- Umbrales: hay una alerta cuando 4 o más propietarios distintos tienen fallas sin resolver bajo un mismo permiso de edificación, de cualquier categoría, y otra desde 6 (Ley 20.443).
 - Cada foto enviada desde la app web notifica al administrador: aparece 10 segundos en su panel y queda en una bandeja de mensajes.
-- Avisos a subcontratistas, en este orden: WhatsApp; si falla, Telegram; en última instancia, Gmail. Telegram está pendiente de confirmar, porque antes se dijo que no se usaría.
+- Los avisos a subcontratistas por WhatsApp, Telegram o Gmail quedan fuera de la demo.
 
 ## Comandos
 - Frontend: `Set-Location frontend; npm.cmd run dev`
 - Build frontend: `Set-Location frontend; npm.cmd run build`
 - Tests backend: `Set-Location backend; .\.venv\Scripts\python.exe -m unittest discover -s tests -v`
 - Backend: `Set-Location backend; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload`
-
-Los comandos aplican cuando existan `frontend/` y `backend/` en el repositorio.
+- Reiniciar datos de la demo: `Set-Location backend; .\.venv\Scripts\python.exe -m app.preparar_bd --reiniciar`
 
 ## Estilo
 - Mantén módulos pequeños, responsabilidades claras y tipos explícitos en Python.
