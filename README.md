@@ -2,6 +2,11 @@
 
 Repositorio del equipo **Hack&Brick** en el Hack 2026 CChC (18 al 20 de diciembre de 2026).
 
+## Documentación
+
+- [Requerimientos funcionales y no funcionales](./docs/requerimientos.md)
+- [Contratos de entrada y salida](./docs/contratos-io.md)
+
 ## BrickIA frontend
 
 El frontend React/Vite está en [`frontend/`](./frontend/). Para levantarlo en modo demo:
