@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -11,6 +11,7 @@ from app.db.session import DbSession
 from app.db.storage import StorageService
 from app.models.recinto import Departamento, Piso, Recinto
 from app.services.acta_generator import generate_acta_pdf
+from app.services.audit import client_info, registrar_acceso
 
 router = APIRouter()
 
@@ -18,8 +19,9 @@ router = APIRouter()
 @router.get("/{departamento_id}")
 async def descargar_acta(
     departamento_id: UUID,
+    request: Request,
     session: DbSession,
-    _user: AuthenticatedUser = Depends(get_current_user),
+    user: AuthenticatedUser = Depends(get_current_user),
 ) -> Response:
     department = await session.scalar(
         select(Departamento)
@@ -62,6 +64,16 @@ async def descargar_acta(
         evidence_urls=evidence_urls,
         fecha=datetime.now(timezone.utc),
     )
+    ip, user_agent = client_info(request)
+    registrar_acceso(
+        session,
+        evento="acta_descargada",
+        usuario_id=user.id,
+        ip=ip,
+        user_agent=user_agent,
+        detalle={"departamento_id": str(departamento_id), "observaciones": len(observations)},
+    )
+    await session.commit()
     return Response(
         content=pdf,
         media_type="application/pdf",

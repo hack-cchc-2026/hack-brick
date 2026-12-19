@@ -3,7 +3,7 @@ from pathlib import PurePosixPath
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
@@ -36,6 +36,7 @@ from app.services.assignment_edit import (
     detect_changes,
     ensure_assignment_editable,
 )
+from app.services.audit import client_info, registrar_acceso
 from app.services.sla_rules import due_at, suggested_deadline_seconds, warranty_for
 from app.services.state_machine import (
     InvalidTransitionError,
@@ -256,11 +257,24 @@ async def listar_observaciones(
 @router.get("/{observation_id}", response_model=ObservacionDetail)
 async def obtener_observacion(
     observation_id: UUID,
+    request: Request,
     session: DbSession,
-    _user: AuthenticatedUser = Depends(get_current_user),
+    user: AuthenticatedUser = Depends(get_current_user),
 ) -> ObservacionDetail:
     observation = await _get_observation(session, observation_id)
     detail = await observation_detail(observation, signed_url_factory=_storage().create_signed_url)
+    if observation.foto_antes_path or observation.foto_despues_path:
+        # Cada entrega de URLs firmadas de evidencia queda auditada.
+        ip, user_agent = client_info(request)
+        registrar_acceso(
+            session,
+            evento="evidencia_consultada",
+            usuario_id=user.id,
+            ip=ip,
+            user_agent=user_agent,
+            detalle={"observacion_id": str(observation.id)},
+        )
+        await session.commit()
     return ObservacionDetail.model_validate(detail)
 
 
