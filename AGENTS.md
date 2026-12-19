@@ -16,6 +16,7 @@ Aplicación para gestionar observaciones de postventa residencial en Chile.
 - Flujo: el propietario sube fotos de la falla; el agente identifica la falla con el catálogo de `docs/catalogo-fallas.md` y propone, consultando la tabla de subcontratistas en Supabase, el subcontratista más indicado; el administrador aprueba la propuesta.
 - Subcontratistas: no tienen acceso a la aplicación. Existe una tabla de subcontratistas en Supabase, que el agente usa para determinar el mejor; su diseño se define durante el desarrollo.
 - Umbrales: la alerta se genera con 4 propietarios afectados por una misma falla en un mismo conjunto, para prevenir. La demanda colectiva requiere 6 propietarios afectados (Ley 20.443).
+- Cada foto enviada desde la app web notifica al administrador: aparece 10 segundos en su panel y queda en una bandeja de mensajes.
 - Avisos a subcontratistas, en este orden: WhatsApp; si falla, Telegram; en última instancia, Gmail. Telegram está pendiente de confirmar, porque antes se dijo que no se usaría.
 
 ## Comandos
@@ -35,7 +36,7 @@ Los comandos aplican cuando existan `frontend/` y `backend/` en el repositorio.
 - Consulta `docs/constitution.md` antes de diseñar o modificar cualquier parte del sistema, y respeta sus seis principios.
 - Antes de implementar, consulta las especificaciones de `docs/`; toda funcionalidad nace de una spec.
 - Los contratos de la API se documentan en `docs/`; el cliente del frontend vive en `frontend/src/api/` y debe respetar esos contratos.
-- No hay login en la demo: la esquina superior izquierda muestra la sesión de quien actúa en ese momento. La autenticación posterior usa JWT propio.
+- No hay login ni JWT en la demo: la autenticación se simula. La esquina superior izquierda muestra la sesión activa; ver `docs/interfaz-demo.md`.
 - No pongas claves ni acceso directo a Supabase en el frontend; nunca publiques secretos.
 - Toda transición o edición de observación debe quedar en su historial.
 - Asignar y cerrar requiere acción humana explícita; la IA solo propone.
