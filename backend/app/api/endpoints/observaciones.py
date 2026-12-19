@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
+from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
@@ -27,6 +28,13 @@ from app.services.ia_pipeline import (
     AIProviderNotConfigured,
     analyze_observation,
     compare_evidence,
+)
+from app.services.assignment_edit import (
+    AssignmentNotEditableError,
+    apply_assignment_changes,
+    assignment_snapshot,
+    detect_changes,
+    ensure_assignment_editable,
 )
 from app.services.sla_rules import due_at, suggested_deadline_seconds, warranty_for
 from app.services.state_machine import (
@@ -332,6 +340,90 @@ async def confirmar_asignacion(
     return {
         "id": observation.id,
         "estado": observation.estado,
+        "notificacion": notification_status,
+    }
+
+
+@router.patch("/{observation_id}/editar-asignacion")
+async def editar_asignacion(
+    observation_id: UUID,
+    payload: ConfirmarAsignacionRequest,
+    session: DbSession,
+    user: AuthenticatedUser = Depends(require_roles(UserRole.INSPECTOR)),
+) -> dict[str, Any]:
+    observation = await _get_observation(session, observation_id)
+    try:
+        ensure_assignment_editable(observation.estado)
+    except AssignmentNotEditableError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+    responsible = await session.get(Usuario, payload.responsable_id)
+    if responsible is None or not responsible.activo or responsible.rol != "subcontratista":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="El responsable debe ser un subcontratista activo",
+        )
+
+    now = datetime.now(timezone.utc)
+    nuevo_plazo = due_at(payload.plazo_limite_seg, now=now)
+    cambios = detect_changes(
+        observation,
+        categoria=payload.categoria,
+        severidad=payload.severidad,
+        responsable_id=responsible.id,
+        descripcion=payload.descripcion,
+        nuevo_plazo=nuevo_plazo,
+    )
+    if not cambios:
+        return {"id": observation.id, "estado": observation.estado, "cambios": [], "notificacion": "no_requerida"}
+
+    previous_responsible = observation.responsable
+    before = assignment_snapshot(observation)
+    after = {
+        "categoria": payload.categoria,
+        "severidad": payload.severidad,
+        "responsable_id": str(responsible.id),
+        "plazo_limite": nuevo_plazo.isoformat(),
+        "descripcion": payload.descripcion,
+    }
+    record_manual_edit(observation, user_id=user.id, before=before, after=after)
+    apply_assignment_changes(
+        observation,
+        categoria=payload.categoria,
+        severidad=payload.severidad,
+        responsable_id=responsible.id,
+        descripcion=payload.descripcion,
+        nuevo_plazo=nuevo_plazo,
+        now=now,
+        cambios=cambios,
+    )
+    await session.commit()
+
+    if (
+        previous_responsible is not None
+        and previous_responsible.id != responsible.id
+        and previous_responsible.telegram_chat_id
+    ):
+        await notify_contractor(
+            previous_responsible,
+            f"La observación {observation.id} fue reasignada a otro responsable. No requiere acción tuya.",
+        )
+    if "responsable_id" in cambios:
+        notification_status = await notify_assignment(
+            responsible,
+            observation,
+            signed_url_factory=_storage().create_signed_url,
+        )
+    else:
+        notification_status = await notify_contractor(
+            responsible,
+            f"Se actualizó la observación {observation.id} ({observation.recinto.nombre}). "
+            f"Nuevo vencimiento: {nuevo_plazo.isoformat()}.",
+        )
+    return {
+        "id": observation.id,
+        "estado": observation.estado,
+        "cambios": cambios,
         "notificacion": notification_status,
     }
 
