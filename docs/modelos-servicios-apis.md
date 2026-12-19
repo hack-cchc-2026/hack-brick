@@ -25,6 +25,7 @@ Observacion ──────────────────────�
 | `Recinto` | Nombre único por departamento y coordenadas `plano_x/y/w/h`; pertenece a departamento y contiene observaciones. | Ubicación del hallazgo y posición en el plano. |
 | `Observacion` | Etapa/estado, categoría, especialidad, severidad, descripción/notas, garantía, responsable/creador, plazo/fechas, rutas de evidencia, comparación IA y referencia opcional a duplicado. | Entidad central del flujo de postventa. Evidencias se guardan como rutas privadas, no como URLs permanentes. |
 | `HistorialObservacion` | Observación, usuario opcional, acción, detalle JSONB y timestamp. | Auditoría de transiciones, ediciones y evidencia recibida. |
+| `AuditoriaAcceso` | Usuario opcional, evento, IP, user agent, detalle JSONB y timestamp. Tabla `auditoria_accesos`. | Auditoría de login, consulta de evidencias, descarga de actas y vinculación de Telegram. Separada del historial de observaciones. |
 
 ### Esquemas de intercambio
 
@@ -49,6 +50,9 @@ Investigar antes de cambiar campos: compatibilidad entre OpenAPI/Pydantic, colum
 | `db/storage.py` | Adaptador backend para subir evidencia y crear URLs firmadas de Supabase Storage. | Verificar bucket privado, permisos, límites de carga, expiración y tratamiento de errores con credenciales reales. Nunca exponer la service-role key al frontend. |
 | `bot/runner.py` y `bot/notifier.py` | Telegram Long Polling y notificaciones están implementados; requieren token y `telegram_chat_id` reales para entrega. | Probar autorización del chat, fotos, reintentos, límites/rate limits de Telegram y apagado limpio del polling. |
 | `scheduler/monitor_sla.py` | Monitor periódico integrado al `lifespan`; usa advisory lock para ejecutar workers en una sola réplica. | Probar reinicios, errores de red y despliegue multi-réplica. Usar conexión PostgreSQL compatible con advisory locks; no usar pooler en modo transacción para el lock. |
+| `services/assignment_edit.py` | Reedición de asignaciones: estados editables (`asignada`, `escalada`), detección de cambios reales y reinicio de recordatorio/escalamiento al cambiar responsable. | Probar la matriz de estados y el reinicio de flags en la base de datos real. |
+| `services/telegram_linking.py` | Códigos de vinculación de un solo uso: generación, HMAC con `JWT_SECRET_KEY` como pepper y vigencia de 24 h. | Rotar `JWT_SECRET_KEY` invalida códigos pendientes. Revisar límites de intentos del comando `/vincular` antes de producción. |
+| `services/audit.py` | Registro de eventos de acceso sin secretos ni datos personales en el detalle. | Revisar con legal la retención de IP y user agent. |
 
 ### Reglas que deben preservarse
 
@@ -57,6 +61,8 @@ Investigar antes de cambiar campos: compatibilidad entre OpenAPI/Pydantic, colum
 - Rechazo requiere comentario; nueva evidencia vuelve a revisión y reinicia el plazo conforme a reglas.
 - Toda transición o edición manual relevante debe conservar trazabilidad en `historial_observaciones`.
 - La comparación de imágenes actual no determina si una observación está resuelta; el inspector decide.
+- Los códigos de vinculación de Telegram se guardan solo como HMAC, vencen a las 24 h y son de un solo uso.
+- Los eventos de `auditoria_accesos` no guardan contraseñas, emails ni códigos en su detalle.
 
 ## 3. APIs internas de BrickIA
 
@@ -68,6 +74,9 @@ Prefijo `/api`; JWT Bearer en todas excepto login. Los roles especificados son l
 | `GET /api/plano/{piso_id}` | Usuario autenticado | Devuelve departamentos, recintos, coordenadas y semáforos. |
 | `POST /api/observaciones/analizar` | Administrador, inspector | Recibe foto/nota, genera propuesta y guarda borrador. |
 | `PATCH /api/observaciones/{id}/confirmar-asignacion` | Inspector | Confirma cambios, asigna responsable, registra auditoría e intenta notificar. |
+| `PATCH /api/observaciones/{id}/editar-asignacion` | Inspector | Reedita categoría, severidad, responsable, descripción y plazo en estado `asignada` o `escalada`; avisa al responsable anterior si cambia. |
+| `POST /api/usuarios/{usuario_id}/codigo-telegram` | Administrador | Genera un código de vinculación de Telegram de un solo uso para un subcontratista. |
+| `POST /api/usuarios/{usuario_id}/desvincular-telegram` | Administrador | Quita la vinculación de Telegram de un subcontratista. |
 | `GET /api/observaciones` | Usuario autenticado | Lista con filtros y paginación. |
 | `GET /api/observaciones/{id}` | Usuario autenticado | Entrega detalle, evidencia firmada e historial. |
 | `PATCH /api/observaciones/{id}/verificar` | Inspector | Aprueba o rechaza evidencia. |

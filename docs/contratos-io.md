@@ -16,6 +16,9 @@ Todas las rutas `/api` requieren `Authorization: Bearer <JWT>`, excepto `POST /a
 | `GET /api/plano/{piso_id}` | JWT; cualquier rol web | `piso_id` UUID en la ruta. |
 | `POST /api/observaciones/analizar` | `administrador`, `inspector` | `multipart/form-data`: `recinto_id` UUID, `etapa=postventa`, `foto_antes` requerida, `audio_nota` y `texto_nota` opcionales (`texto_nota`: máximo 5000 caracteres). |
 | `PATCH /api/observaciones/{id}/confirmar-asignacion` | `inspector` | JSON: `categoria` (1–120 caracteres), `severidad` (`baja`, `media`, `alta`), `responsable_id` UUID, `plazo_limite_seg` (1–31.536.000) y `descripcion` (1–5000 caracteres). |
+| `PATCH /api/observaciones/{id}/editar-asignacion` | `inspector` | Mismo cuerpo que `confirmar-asignacion`. Solo en estado `asignada` o `escalada`; no cambia el estado. |
+| `POST /api/usuarios/{usuario_id}/codigo-telegram` | `administrador` | Sin cuerpo. Solo para subcontratistas activos. Genera un código de vinculación de un solo uso. |
+| `POST /api/usuarios/{usuario_id}/desvincular-telegram` | `administrador` | Sin cuerpo. Solo para subcontratistas activos. Quita el `telegram_chat_id`. |
 | `GET /api/observaciones` | JWT; cualquier rol web | Query opcional: `estado`, `departamento` (nombre exacto), `especialidad`, `etapa`, `limit` (1–500; default 100) y `offset` (default 0). |
 | `GET /api/observaciones/{id}` | JWT; cualquier rol web | `id` UUID en la ruta. |
 | `PATCH /api/observaciones/{id}/verificar` | `inspector` | JSON: `{"aprobado":true,"comentario":null}`. Si se rechaza (`aprobado=false`), `comentario` no vacío es obligatorio (máximo 2000 caracteres). |
@@ -39,6 +42,9 @@ Todas las rutas `/api` requieren `Authorization: Bearer <JWT>`, excepto `POST /a
 | `GET /api/plano/{piso_id}` | `200`, JSON | `{id,nombre,departamentos:[{id,nombre,semaforo,observaciones_abiertas,observaciones_vencidas,recintos:[{id,nombre,coords_plano:{x,y,w,h},semaforo,observaciones_abiertas,observaciones_vencidas}]}]}`. Coordenadas float; el seed las normaliza entre 0 y 1. |
 | `POST /api/observaciones/analizar` | `201`, JSON | Propuesta más `id`, ubicación, `etapa`, `estado=borrador_ia`, responsable sugerido, plazo, garantía y `foto_antes_url`. |
 | `PATCH /api/observaciones/{id}/confirmar-asignacion` | `200`, JSON | `{"id":"UUID","estado":"asignada","notificacion":"..."}`. Notificación: `enviada`, `error`, `no_configurado` o `destinatario_sin_chat_id`. |
+| `PATCH /api/observaciones/{id}/editar-asignacion` | `200`, JSON | `{"id":"UUID","estado":"asignada|escalada","cambios":["categoria","responsable_id",...],"notificacion":"..."}`. Si no hay cambios reales, `cambios` es `[]` y `notificacion` es `no_requerida`. Un cambio de plazo menor a 1 minuto no cuenta como cambio. |
+| `POST /api/usuarios/{usuario_id}/codigo-telegram` | `200`, JSON | `{"usuario_id":"UUID","codigo":"ABCD2345","expira_at":"ISO 8601"}`. El código se muestra una sola vez y vence a las 24 h. |
+| `POST /api/usuarios/{usuario_id}/desvincular-telegram` | `200`, JSON | `{"usuario_id":"UUID","telegram_vinculado":false}`. |
 | `GET /api/observaciones` | `200`, JSON | `{items:[observación resumida],total,limit,offset}`. Cada elemento contiene IDs, departamento/recinto, etapa/estado, clasificación, severidad, descripción, responsable, plazo, garantía y `created_at`; orden descendente por creación. |
 | `GET /api/observaciones/{id}` | `200`, JSON | Observación resumida más notas, URLs firmadas, `comparacion_ia`, duplicado, fechas e `historial` cronológico. |
 | `PATCH /api/observaciones/{id}/verificar` | `200`, JSON | `{"id":"UUID","estado":"cerrada|rechazada","notificacion":"..."}`. |
@@ -87,6 +93,8 @@ Ejemplo de respuesta de análisis:
 #### Otras salidas del backend
 
 - URLs firmadas de Storage para evidencias, con expiración actual de una hora; no son enlaces permanentes.
+- Comando `/vincular CODIGO` en chat privado de Telegram: vincula el chat a un subcontratista activo con un código vigente de 24 h y de un solo uso. Respuestas genéricas si el código es inválido, vencido o el chat ya pertenece a otra cuenta.
+- Auditoría de accesos (`auditoria_accesos`): se registran `login_ok`, `login_fallido`, `evidencia_consultada` (al entregar URLs firmadas), `acta_descargada`, `codigo_vinculacion_generado`, `telegram_desvinculado` y `telegram_vinculado`. El email intentado y los códigos nunca se guardan.
 - Telegram envía asignaciones, recordatorios y escalamientos si hay token y destinatarios configurados. Al recibir evidencia, responde confirmando recepción, cambia la observación a `pendiente_verificacion` y registra el evento en historial. Los errores de notificación se registran; no convierten una entrega fallida en exitosa.
 
 ## 2. Frontend
