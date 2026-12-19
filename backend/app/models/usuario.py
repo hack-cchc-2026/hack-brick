@@ -21,6 +21,9 @@ class Usuario(Base):
     rol: Mapped[str] = mapped_column(String(32), index=True)
     especialidad: Mapped[str | None] = mapped_column(String(48), nullable=True)
     telegram_chat_id: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    # Solo se guarda el HMAC del código de vinculación, nunca el código en texto plano.
+    codigo_vinculacion_hash: Mapped[str | None] = mapped_column(String(128), unique=True, nullable=True)
+    codigo_vinculacion_expira_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     activo: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("TRUE"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

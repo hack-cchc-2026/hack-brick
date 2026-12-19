@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timezone
 from uuid import UUID
 
 from telegram import Update
@@ -10,8 +11,10 @@ from app.db.storage import StorageService
 from app.models.observacion import Observacion
 from app.models.recinto import Recinto
 from app.models.usuario import Usuario
+from app.services.audit import registrar_acceso
 from app.services.ia_pipeline import compare_evidence
 from app.services.state_machine import transition_observation
+from app.services.telegram_linking import hash_linking_code, is_linking_code_valid
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -105,6 +108,54 @@ async def _receive_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     )
 
 
+async def _link_account(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if update.message is None or update.effective_chat is None:
+        return
+    if update.effective_chat.type != "private":
+        await update.message.reply_text("Vincula tu cuenta escribiendo al bot en un chat privado.")
+        return
+    if not context.args:
+        await update.message.reply_text("Uso: /vincular CODIGO")
+        return
+
+    secret = get_settings().jwt_secret_key.get_secret_value()
+    digest = hash_linking_code(context.args[0], secret=secret)
+    chat_id = str(update.effective_chat.id)
+    now = datetime.now(timezone.utc)
+    async with AsyncSessionFactory() as session:
+        usuario = await session.scalar(
+            select(Usuario).where(Usuario.codigo_vinculacion_hash == digest)
+        )
+        if (
+            usuario is None
+            or not usuario.activo
+            or usuario.rol != "subcontratista"
+            or not is_linking_code_valid(usuario.codigo_vinculacion_expira_at, now)
+        ):
+            # Mensaje genérico: no revela si el código existió, venció o no corresponde.
+            await update.message.reply_text("El código no es válido o venció. Pide uno nuevo a tu administrador.")
+            return
+        chat_en_uso = await session.scalar(
+            select(Usuario.id).where(Usuario.telegram_chat_id == chat_id, Usuario.id != usuario.id)
+        )
+        if chat_en_uso is not None:
+            await update.message.reply_text("Este chat ya está vinculado a otra cuenta.")
+            return
+
+        usuario.telegram_chat_id = chat_id
+        usuario.codigo_vinculacion_hash = None
+        usuario.codigo_vinculacion_expira_at = None
+        registrar_acceso(
+            session,
+            evento="telegram_vinculado",
+            usuario_id=usuario.id,
+            ip=None,
+            user_agent=None,
+        )
+        await session.commit()
+    await update.message.reply_text("Chat vinculado. Aquí recibirás las observaciones que te asignen.")
+
+
 async def start_bot() -> Application | None:
     settings = get_settings()
     if settings.telegram_bot_token is None:
@@ -116,6 +167,7 @@ async def start_bot() -> Application | None:
     ).build()
     application.add_handler(CommandHandler("start", _start))
     application.add_handler(CommandHandler("evidencia", _set_evidence_target))
+    application.add_handler(CommandHandler("vincular", _link_account))
     application.add_handler(MessageHandler(filters.PHOTO, _receive_photo))
     initialized = False
     started = False
