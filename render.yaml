@@ -19,6 +19,10 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: CORREO_DESTINO
+        sync: false
       - key: SUPABASE_STORAGE_BUCKET
         value: brickia-evidencias
       - key: ESQUEMA_BD

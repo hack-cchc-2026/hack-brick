@@ -13,7 +13,8 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app import almacenamiento, config
-from app.servicios import agente, ia
+from app.errores import ServicioCaido
+from app.servicios import agente, correo, ia
 
 ESQUEMA = "brickia_pruebas"
 ANALISIS = ia.Analisis(
@@ -38,11 +39,13 @@ class PruebasFlujo(unittest.TestCase):
         from app.preparar_bd import preparar
 
         cls.archivos: dict[str, bytes] = {}
+        cls.correos: list[tuple] = []
         for parche in (
             mock.patch.object(config, "ESQUEMA_BD", ESQUEMA),
             mock.patch.object(config, "CLAVE_ACCESO", ""),
             mock.patch.object(almacenamiento, "guardar", lambda ruta, contenido, tipo: cls.archivos.update({ruta: contenido})),
             mock.patch.object(almacenamiento, "leer", lambda ruta: cls.archivos[ruta]),
+            mock.patch.object(correo, "enviar", lambda *datos: cls.correos.append(datos)),
             mock.patch.object(ia, "comparar", lambda *_: ia.Comparacion(resultado="resuelto", explicacion="Sin mancha.")),
         ):
             parche.start()
@@ -87,6 +90,15 @@ class PruebasFlujo(unittest.TestCase):
             alertas = self.ok(self.api.get("/api/alertas?limite=100"))["alertas"]
             umbrales = [a["umbral"] for a in alertas if a["permiso"] == permiso]
         return umbrales
+
+    def esperar_historial(self, falla_id: int, accion: str) -> str:
+        limite = time.monotonic() + 15
+        while time.monotonic() < limite:
+            for paso in self.ok(self.api.get(f"/api/fallas/{falla_id}"))["historial"]:
+                if paso["accion"] == accion:
+                    return paso["detalle"]
+            time.sleep(0.2)
+        self.fail(f"No quedó en el historial «{accion}»")
 
     def reportar(self, indice: int) -> int:
         propietario = self.propietarios[indice]["id"]
@@ -134,6 +146,11 @@ class PruebasFlujo(unittest.TestCase):
         self.accion(falla_id, "propuesta/aprobar", 422, plazo="2020-01-01")
         falla = self.asignar(falla_id)
         self.assertEqual((falla["estado"], falla["subcontratista"]), ("En reparación", falla["propuesta"]["nombre"]))
+        self.esperar_historial(falla_id, "Envió la orden de reparación por correo")
+        asunto, html, texto, adjunta = next(c for c in self.correos if falla["folio"] in c[0])
+        self.assertIn("CER-05", texto)
+        self.assertIn(falla["subcontratista"], html)
+        self.assertTrue(adjunta)
 
         self.enviar_despues(falla_id, 1)
         self.assertEqual(self.api.post(f"/api/fallas/{falla_id}/fotos", files=foto()).status_code, 409)
@@ -236,6 +253,14 @@ class PruebasFlujo(unittest.TestCase):
         self.assertGreater(pagina["total"], 10)
         orden = [{"alto": 0, "medio": 1, "bajo": 2}[a["riesgo"]] for a in pagina["alertas"]]
         self.assertEqual(orden, sorted(orden))
+
+    def test_9_si_el_correo_falla_la_asignacion_queda(self) -> None:
+        falla_id = self.reportar(5)
+        self.accion(falla_id, "decision-foto", aprobada=True)
+        with mock.patch.object(correo, "enviar", side_effect=ServicioCaido("Sin servicio.")):
+            self.assertEqual(self.asignar(falla_id)["estado"], "En reparación")
+            detalle = self.esperar_historial(falla_id, "No se pudo enviar la orden por correo")
+        self.assertEqual(detalle, "Sin servicio.")
 
 
 if __name__ == "__main__":

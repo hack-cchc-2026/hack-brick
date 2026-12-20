@@ -11,7 +11,7 @@ from app.dominio import reglas
 from app.dominio.catalogo import CATALOGO, RECINTOS
 from app.dominio.seleccion import Candidato, recomendar
 from app.errores import ErrorNegocio, EstadoInvalido, NoExiste
-from app.servicios import agente
+from app.servicios import agente, correo
 from app.servicios.registros import ADMINISTRADOR, AGENTE, SISTEMA, anotar, evaluar_alertas, notificar
 
 CHILE = ZoneInfo("America/Santiago")
@@ -272,6 +272,7 @@ def aprobar_propuesta(falla_id: int, plazo: date) -> None:
             f"{propuesta['nombre']} tiene plazo hasta el {plazo:%d-%m-%Y}.",
             falla_id=falla_id, propietario_id=falla["propietario_id"],
         )
+    correo.enviar_orden(falla_id)
 
 
 def rechazar_propuesta(falla_id: int, motivo: str | None) -> None:

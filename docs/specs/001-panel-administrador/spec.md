@@ -161,7 +161,7 @@ Cada requisito tiene su criterio de aceptación en notación EARS.
 
 - Crear usuarios y contraseñas. Queda fuera por ahora: la opción se oculta en el panel y no se implementa en la demo.
 - Inicio de sesión y autenticación real. La demo simula la sesión.
-- Avisos a subcontratistas por WhatsApp, Telegram o Gmail. Es una funcionalidad aparte.
+- Avisos a subcontratistas por WhatsApp o Telegram. La orden por correo está en la [spec 003](../003-correo-subcontratista/spec.md).
 - Vista del propietario y su flujo de carga de fotos. Es una especificación aparte.
 - Categorías distintas de cerámicas y puertas.
 - Diseño de datos, arquitectura y proveedores de IA. Irán en el plan técnico.
