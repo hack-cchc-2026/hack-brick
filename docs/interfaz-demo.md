@@ -22,7 +22,7 @@
 
 ## Fuera de esta especificación
 
-- Los avisos a subcontratistas (WhatsApp, Telegram o Gmail) son otra funcionalidad y tienen su propia spec.
+- La orden de reparación por correo tiene su propia spec: [003](specs/003-correo-subcontratista/spec.md).
 
 ## Estilo visual
 

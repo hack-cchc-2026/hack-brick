@@ -18,7 +18,7 @@ Aplicación para gestionar observaciones de postventa residencial en Chile.
 - Subcontratistas: no tienen acceso a la aplicación. La tabla `subcontratistas` alimenta la elección del mejor.
 - Umbrales: hay una alerta cuando 4 o más propietarios distintos tienen fallas sin resolver bajo un mismo permiso de edificación, de cualquier categoría, y otra desde 6 (Ley 20.443).
 - Cada foto enviada desde la app web notifica al administrador: aparece 10 segundos en su panel y queda en una bandeja de mensajes.
-- Los avisos a subcontratistas por WhatsApp, Telegram o Gmail quedan fuera de la demo.
+- Al asignar un caso, la orden de reparación se envía a un único correo del equipo; ver `docs/specs/003-correo-subcontratista/spec.md`. WhatsApp y Telegram quedan fuera de la demo.
 
 ## Comandos
 - Frontend: `Set-Location frontend; npm.cmd run dev`

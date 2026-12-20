@@ -24,12 +24,6 @@ _base = ParagraphStyle("base", fontName="Helvetica", fontSize=8.5, leading=11, t
 _etiqueta = ParagraphStyle("etiqueta", parent=_base, textColor=GRIS)
 _titulo = ParagraphStyle("titulo", parent=_base, fontName="Helvetica-Bold", fontSize=15, leading=19)
 _seccion = ParagraphStyle("seccion", parent=_base, fontName="Helvetica-Bold", fontSize=9, textColor=white)
-SEVERIDADES = {
-    "critica": "Crítica (24 horas)",
-    "alta": "Alta (7 días)",
-    "media": "Media (15 días)",
-    "estetica": "Estética (30 días)",
-}
 COMPARACIONES = {"resuelto": "Defecto resuelto", "persiste": "Persiste", "no_concluyente": "No concluyente"}
 Campos = list[tuple[str, object]]
 
@@ -117,7 +111,7 @@ def _secciones(d: dict, fotos: list[dict]) -> list[tuple[str, Campos]]:
             ("Especialidad responsable", "Cerámicas" if tipo.categoria == "ceramicas" else "Puertas"),
             ("Tipo de falla", f"{tipo.codigo} {tipo.nombre}"),
             ("Descripción del defecto", propuesta(analisis.get("descripcion")) or d["descripcion"]),
-            ("Severidad / urgencia", SEVERIDADES[d["severidad"]]),
+            ("Severidad / urgencia", reglas.SEVERIDADES[d["severidad"]]),
             ("Propietarios afectados", d["afectados"]),
         ]),
         ("Sección 03: Percepción activa y visión computacional", [

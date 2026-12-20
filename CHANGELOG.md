@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 0.2.0 (2026-12-20)
+
+- **Orden por correo:** al asignar un subcontratista, sus datos de trabajo llegan al correo configurado, con la foto de la falla.
+
 ## 0.1.0 (2026-12-19)
 
 Primera versión: la demo de BrickIA para el Hack 2026 CChC.
