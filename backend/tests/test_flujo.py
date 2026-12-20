@@ -40,6 +40,7 @@ class PruebasFlujo(unittest.TestCase):
         cls.archivos: dict[str, bytes] = {}
         for parche in (
             mock.patch.object(config, "ESQUEMA_BD", ESQUEMA),
+            mock.patch.object(config, "CLAVE_ACCESO", ""),
             mock.patch.object(almacenamiento, "guardar", lambda ruta, contenido, tipo: cls.archivos.update({ruta: contenido})),
             mock.patch.object(almacenamiento, "leer", lambda ruta: cls.archivos[ruta]),
             mock.patch.object(ia, "comparar", lambda *_: ia.Comparacion(resultado="resuelto", explicacion="Sin mancha.")),

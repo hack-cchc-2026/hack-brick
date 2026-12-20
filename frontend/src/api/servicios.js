@@ -1,3 +1,5 @@
+import { achicar } from "./foto.js";
+
 // Único punto de acceso al backend. El contrato está en docs/plan-demo.md.
 async function pedir(ruta, opciones) {
   let respuesta;
@@ -10,7 +12,9 @@ async function pedir(ruta, opciones) {
   const datos = await respuesta.json().catch(() => null);
   if (!respuesta.ok || datos === null) {
     const detalle = typeof datos?.detail === "string" ? datos.detail : null;
-    throw new Error(detalle ?? "El servidor no respondió bien. Inténtalo de nuevo.");
+    const error = new Error(detalle ?? "El servidor no respondió bien. Inténtalo de nuevo.");
+    error.codigo = respuesta.status;
+    throw error;
   }
   return datos;
 }
@@ -22,8 +26,9 @@ const enviar = (ruta, datos = {}, metodo = "POST") =>
     body: JSON.stringify(datos),
   });
 
-function formulario(campos) {
+async function formulario({ foto, ...campos }) {
   const datos = new FormData();
+  datos.append("foto", await achicar(foto), "foto.jpg");
   for (const [nombre, valor] of Object.entries(campos)) datos.append(nombre, valor);
   return { method: "POST", body: datos };
 }
@@ -35,6 +40,7 @@ function consulta(filtros) {
 }
 
 export const api = {
+  entrar: (clave) => enviar("/acceso", { clave }),
   salud: () => pedir("/salud"),
   catalogo: () => pedir("/catalogo"),
   propietarios: () => pedir("/propietarios"),
@@ -45,8 +51,8 @@ export const api = {
   notificaciones: (propietario) => pedir(`/notificaciones${consulta({ propietario })}`),
   leerNotificacion: (id) => enviar(`/notificaciones/${id}/leer`),
 
-  reportar: (propietario, campos) => pedir(`/propietarios/${propietario}/fallas`, formulario(campos)),
-  enviarFoto: (id, campos) => pedir(`/fallas/${id}/fotos`, formulario(campos)),
+  reportar: async (propietario, campos) => pedir(`/propietarios/${propietario}/fallas`, await formulario(campos)),
+  enviarFoto: async (id, campos) => pedir(`/fallas/${id}/fotos`, await formulario(campos)),
 
   decidirFoto: (id, datos) => enviar(`/fallas/${id}/decision-foto`, datos),
   aprobarPropuesta: (id, plazo) => enviar(`/fallas/${id}/propuesta/aprobar`, { plazo }),

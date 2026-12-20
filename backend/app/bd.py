@@ -17,7 +17,7 @@ def _configurar(conexion: Connection) -> None:
 pool = ConnectionPool(
     config.URL_BD,
     min_size=2,
-    max_size=8,
+    max_size=5,  # El pooler de sesión admite 15 en total, y puede haber una copia local abierta.
     open=False,
     configure=_configurar,
     check=ConnectionPool.check_connection,

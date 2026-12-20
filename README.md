@@ -48,6 +48,7 @@ Completa `backend\.env`:
 | `DATABASE_URL` | Conexión a PostgreSQL, con el pooler de sesión de Supabase |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Proyecto y clave privada de Storage |
 | `SUPABASE_STORAGE_BUCKET` | Bucket privado para fotos y fichas. Debe existir |
+| `CLAVE_ACCESO` | Clave para abrir la app desde otros dispositivos. Vacía, no pide clave |
 | `ESQUEMA_BD` | Esquema de las tablas. Debe empezar con `brickia` |
 
 `.env` no se sube al repositorio. Usa un proyecto de Google con facturación activa si las fotos son de viviendas de otras personas: en el nivel gratuito, Google puede usarlas para mejorar sus productos.
@@ -77,6 +78,32 @@ Abre **http://localhost:5173**. La flecha de abajo a la derecha cambia entre pro
 
 La API lee `.env` solo al iniciar: si cambias una clave, reiníciala.
 
+## Publicar en Render
+
+La web y la API van en un solo servicio, definido en `render.yaml` y `Dockerfile`.
+
+1. En [Render](https://dashboard.render.com), elige **New > Blueprint** y conecta este repositorio, rama `develop`.
+2. Completa las claves que pide, con los valores de tu `backend\.env`. `CLAVE_ACCESO` debe tener al menos 8 caracteres; sin ella, la app no inicia.
+3. Cuando termine, abre en cada dispositivo:
+   - Computador: `https://TU-APP.onrender.com/?vista=administrador&clave=TU_CLAVE`
+   - Celular: `https://TU-APP.onrender.com/?vista=propietario&clave=TU_CLAVE`
+
+Cada dispositivo recuerda su rol y su unidad al recargar. La flecha cambia de rol en cualquiera de los dos.
+
+El plan gratis se duerme a los 15 minutos sin uso, tarda cerca de un minuto en despertar y tiene poca CPU. Para presentar, cambia `plan` a `0.5c-512mb`. Cada push a `develop` vuelve a publicar.
+
+La versión publicada y la local usan la misma base: `--reiniciar` borra los casos de ambas.
+
+## Sin publicar: celular y computador en la misma WiFi
+
+1. Escribe una `CLAVE_ACCESO` en `backend\.env` e inicia la API.
+2. En vez de `npm.cmd run dev`, usa `npm.cmd run red`. Muestra la dirección de red del computador.
+3. Con ambos equipos en la misma WiFi, abre:
+   - Computador: `http://localhost:5173/?vista=administrador&clave=TU_CLAVE`
+   - Celular: `http://DIRECCION_DEL_COMPUTADOR:5173/?vista=propietario&clave=TU_CLAVE`
+
+Si el celular no carga, la WiFi puede estar aislando los dispositivos: comparte internet desde el celular y conecta el computador ahí. La dirección cambia con cada red.
+
 ## Antes de cada presentación
 
 ```powershell
@@ -99,7 +126,7 @@ Las pruebas del flujo usan la base real en un esquema temporal, `brickia_pruebas
 
 ## Límites de la demo
 
-- **No hay inicio de sesión.** Quien acceda al servidor puede actuar como administrador. Ejecútala solo en el equipo de la presentación.
+- **No hay inicio de sesión.** Quien tenga el enlace puede actuar como administrador. No uses `npm.cmd run red` sin `CLAVE_ACCESO`.
 - Los propietarios, proyectos y subcontratistas son ficticios.
 - No se avisa a los subcontratistas por mensajería.
 - Las medidas, el cruce con planos y las especificaciones técnicas aparecen como "Pendiente" en la ficha.
