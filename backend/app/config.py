@@ -10,6 +10,7 @@ load_dotenv(RAIZ / ".env")
 
 GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODELO: str = os.getenv("GEMINI_MODELO", "gemini-3.8-flash").strip()
+GEMINI_RESPALDO: str = os.getenv("GEMINI_RESPALDO", "gemini-3.1-flash-lite").strip()
 URL_BD: str = re.sub(r"^postgresql\+\w+://", "postgresql://", os.getenv("DATABASE_URL", "").strip())
 # Se acepta también la URL de la API REST: solo importa el servidor.
 SUPABASE_URL: str = os.getenv("SUPABASE_URL", "").strip().split("/rest/v1")[0].rstrip("/")

@@ -1,4 +1,5 @@
 """Reglas de negocio puras: sin base de datos ni red."""
+import time
 import unittest
 from datetime import date
 from io import BytesIO
@@ -6,7 +7,7 @@ from unittest import mock
 
 from PIL import Image
 
-from app import imagenes
+from app import config, imagenes
 from app.dominio import reglas
 from app.dominio.catalogo import CATALOGO
 from app.dominio.seleccion import Candidato, evaluar, recomendar
@@ -126,6 +127,39 @@ class PruebasAgente(unittest.TestCase):
             self.assertLogs("app.servicios.ia", "WARNING"),
         ):
             self.assertIsNone(ia.analizar(b"foto", "Baño", ""))
+
+    def _comparar_con(self, pedir) -> ia.Comparacion | None:  # noqa: ANN001
+        with (
+            mock.patch("app.config.GEMINI_API_KEY", "clave"),
+            mock.patch.object(ia, "ESPERA_PRINCIPAL", 0.2),
+            mock.patch.object(ia, "_pedir", side_effect=pedir),
+        ):
+            return ia.comparar(b"antes", b"despues", "grieta")
+
+    def test_prefiere_el_modelo_principal(self) -> None:
+        def pedir(nombre: str, *_: object) -> ia.Comparacion:
+            if nombre == config.GEMINI_MODELO:
+                time.sleep(0.05)
+            return ia.Comparacion(resultado="resuelto", explicacion=nombre)
+
+        self.assertEqual(self._comparar_con(pedir).explicacion, config.GEMINI_MODELO)
+
+    def test_usa_el_respaldo_si_el_principal_tarda_o_falla(self) -> None:
+        for demora in (1.0, 0.0):
+            with self.subTest(demora=demora):
+
+                def pedir(nombre: str, *_: object) -> ia.Comparacion | None:
+                    if nombre == config.GEMINI_MODELO:
+                        time.sleep(demora)
+                        return None
+                    return ia.Comparacion(resultado="resuelto", explicacion=nombre)
+
+                inicio = time.monotonic()
+                self.assertEqual(self._comparar_con(pedir).explicacion, config.GEMINI_RESPALDO)
+                self.assertLess(time.monotonic() - inicio, 0.6)
+
+    def test_sin_respuesta_de_ninguno(self) -> None:
+        self.assertIsNone(self._comparar_con(lambda *_: None))
 
 
 if __name__ == "__main__":

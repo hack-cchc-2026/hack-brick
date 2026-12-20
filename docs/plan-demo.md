@@ -17,6 +17,7 @@ Rechazar la foto "después" suma un rechazo de servicio y reabre el diagnóstico
 ## Qué hace la IA y qué no
 
 - **Gemini** clasifica la foto con el catálogo, describe la señal y sugiere causa y reparación. Compara las fotos de antes y después. Nunca cambia el estado de un caso.
+- **Dos modelos a la vez:** cada foto se consulta con `gemini-3.8-flash` y con `gemini-3.1-flash-lite`. Se usa el primero si responde en 5 segundos; si está saturado, el segundo. Cuesta una consulta más por foto, pero la solicitud llega a tiempo.
 - **El subcontratista se elige con reglas**, no con un modelo: 50 % cumplimiento de plazos, 30 % servicios sin rechazo, 20 % capacidad libre. Solo compiten los de la especialidad de la falla. Así la propuesta es explicable y tiene pruebas.
 - Mediciones, cruce con planos y especificaciones técnicas aparecen como "Pendiente" en la ficha.
 - Sin clave o sin respuesta del modelo, el caso llega sin análisis y se clasifica a mano. No se inventan resultados.

@@ -1,6 +1,8 @@
 """Visión computacional con Gemini. Solo propone: nunca cambia el estado de un caso."""
 import base64
 import logging
+import time
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from typing import Literal
 
 from google import genai
@@ -11,6 +13,9 @@ from app.dominio.catalogo import CATALOGO
 
 registro = logging.getLogger(__name__)
 ESPERA_MAXIMA = 30.0
+# Pasado este tiempo se acepta la respuesta del modelo de respaldo, más rápido.
+ESPERA_PRINCIPAL = 5.0
+_hilos = ThreadPoolExecutor(max_workers=16, thread_name_prefix="modelo")
 
 Codigo = Literal[(*CATALOGO, "NINGUNA")]  # type: ignore[valid-type]
 
@@ -49,9 +54,8 @@ def disponible() -> bool:
     return bool(config.GEMINI_API_KEY)
 
 
-def _consultar[T: BaseModel](modelo: type[T], texto: str, fotos: list[bytes]) -> T | None:
-    if not disponible():
-        return None
+def _pedir[T: BaseModel](nombre: str, modelo: type[T], texto: str, fotos: list[bytes]) -> T | None:
+    """Consulta un modelo. Devuelve None si falla o responde fuera del formato."""
     entrada: list[dict] = [{"type": "text", "text": texto}]
     entrada += [
         {"type": "image", "data": base64.b64encode(foto).decode(), "mime_type": "image/jpeg"} for foto in fotos
@@ -60,7 +64,7 @@ def _consultar[T: BaseModel](modelo: type[T], texto: str, fotos: list[bytes]) ->
     try:
         with genai.Client(api_key=config.GEMINI_API_KEY) as cliente:
             respuesta = cliente.interactions.create(
-                model=config.GEMINI_MODELO,
+                model=nombre,
                 input=entrada,
                 response_format=formato,
                 generation_config={"thinking_level": "low"},
@@ -69,8 +73,32 @@ def _consultar[T: BaseModel](modelo: type[T], texto: str, fotos: list[bytes]) ->
             )
             return modelo.model_validate_json(respuesta.output_text)
     except Exception as error:  # noqa: BLE001 - un fallo del proveedor no debe detener el caso
-        registro.warning("Gemini no entregó un resultado válido: %s: %s", type(error).__name__, str(error)[:300])
+        registro.warning("%s no entregó un resultado válido: %s: %s", nombre, type(error).__name__, str(error)[:300])
         return None
+
+
+def _consultar[T: BaseModel](modelo: type[T], texto: str, fotos: list[bytes]) -> T | None:
+    """Consulta los dos modelos a la vez: prefiere el principal, pero no lo espera si está saturado."""
+    if not disponible():
+        return None
+    inicio = time.monotonic()
+    principal, respaldo = (
+        _hilos.submit(_pedir, nombre, modelo, texto, fotos)
+        for nombre in (config.GEMINI_MODELO, config.GEMINI_RESPALDO)
+    )
+    wait([principal], timeout=ESPERA_PRINCIPAL)
+    pendientes: set[Future] = {principal, respaldo}
+    while pendientes:
+        for futuro, nombre in ((principal, config.GEMINI_MODELO), (respaldo, config.GEMINI_RESPALDO)):
+            if futuro.done() and futuro.result() is not None:
+                registro.info("Respondió %s en %.1f s", nombre, time.monotonic() - inicio)
+                return futuro.result()
+        pendientes = {futuro for futuro in pendientes if not futuro.done()}
+        restante = ESPERA_MAXIMA - (time.monotonic() - inicio)
+        if restante <= 0:
+            break
+        wait(pendientes, timeout=restante, return_when=FIRST_COMPLETED)
+    return None
 
 
 def analizar(foto: bytes, recinto: str, descripcion: str) -> Analisis | None:
