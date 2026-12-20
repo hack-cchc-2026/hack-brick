@@ -21,12 +21,12 @@ ESPERA_ANTES_DE_AVISAR = 4.0
 _consultas = ThreadPoolExecutor(max_workers=8, thread_name_prefix="gemini")
 
 
-def _en_segundo_plano(funcion: Callable[..., None], *argumentos: object) -> None:
+def en_segundo_plano(funcion: Callable[..., None], *argumentos: object) -> None:
     def ejecutar() -> None:
         try:
             funcion(*argumentos)
         except Exception:  # noqa: BLE001
-            registro.exception("Falló un trabajo del agente")
+            registro.exception("Falló un trabajo en segundo plano")
 
     threading.Thread(target=ejecutar, daemon=True).start()
 
@@ -43,7 +43,7 @@ def consultar_analisis(foto: bytes, recinto: str, descripcion: str) -> Future:
 
 
 def entregar_analisis(falla_id: int, futuro: Future) -> None:
-    _en_segundo_plano(_entregar, falla_id, futuro)
+    en_segundo_plano(_entregar, falla_id, futuro)
 
 
 def _entregar(falla_id: int, futuro: Future) -> None:
@@ -95,7 +95,7 @@ def _avisar_solicitud(falla_id: int) -> None:
 
 
 def iniciar_comparacion(falla_id: int, foto_id: int, despues: bytes) -> None:
-    _en_segundo_plano(_comparar, falla_id, foto_id, despues)
+    en_segundo_plano(_comparar, falla_id, foto_id, despues)
 
 
 def _comparar(falla_id: int, foto_id: int, despues: bytes) -> None:

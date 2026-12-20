@@ -10,6 +10,12 @@ REPARACION = "En reparación"
 CERRADO = "Cerrado conforme"
 
 DIAS_POR_SEVERIDAD = {"critica": 1, "alta": 7, "media": 15, "estetica": 30}
+SEVERIDADES = {
+    "critica": "Crítica (24 horas)",
+    "alta": "Alta (7 días)",
+    "media": "Media (15 días)",
+    "estetica": "Estética (30 días)",
+}
 SEVERIDAD_POR_RIESGO = {"alto": "alta", "medio": "media", "bajo": "estetica"}
 UMBRALES_ALERTA = (4, 6)
 RECHAZOS_PARA_REVISION = 3

@@ -1,6 +1,6 @@
 # Plan técnico de la demo
 
-Implementa las specs [001](specs/001-panel-administrador/spec.md) y [002](specs/002-vista-propietario/spec.md).
+Implementa las specs [001](specs/001-panel-administrador/spec.md), [002](specs/002-vista-propietario/spec.md) y [003](specs/003-correo-subcontratista/spec.md).
 
 ## Flujo de estados
 
@@ -40,7 +40,7 @@ Prefijo `/api`. Los errores responden `{"detail": "mensaje"}`: 404 no existe, 40
 | `GET /fallas/{id}` | Detalle, fotos, propuesta, afectados e historial |
 | `POST /fallas/{id}/fotos` | Nueva foto del problema o foto "después", según el estado |
 | `POST /fallas/{id}/decision-foto` | `{aprobada, motivo, codigo, severidad}` |
-| `POST /fallas/{id}/propuesta/aprobar` | `{plazo}` (fecha) |
+| `POST /fallas/{id}/propuesta/aprobar` | `{plazo}` (fecha). Asigna y envía la orden por correo |
 | `POST /fallas/{id}/propuesta/rechazar` | `{motivo}` opcional |
 | `POST /fallas/{id}/propuesta/siguiente` | Pide el siguiente mejor |
 | `PUT /fallas/{id}/afectados` | `{propietarios: [id]}` |
@@ -57,13 +57,17 @@ Prefijo `/api`. Los errores responden `{"detail": "mensaje"}`: 404 no existe, 40
 |---|---|
 | fastapi, uvicorn, python-multipart | API y carga de archivos |
 | psycopg | PostgreSQL de Supabase |
-| httpx | Supabase Storage por HTTP, sin SDK adicional |
+| httpx | Supabase Storage y Resend por HTTP, sin SDK adicional |
 | google-genai | Gemini, aprobado por el equipo |
 | pillow, pillow-heif | Validar fotos y convertir HEIC de iPhone, que el navegador no muestra |
 | reportlab | Ficha en PDF |
 | python-dotenv, tzdata | Configuración y hora de Chile en Windows |
 | react, react-dom, vite, @vitejs/plugin-react | Interfaz |
 | @fontsource-variable/archivo | Tipografía incluida en la app, sin depender de internet |
+
+## Servicio de correo
+
+Resend envía la orden de reparación. Se usa su API por HTTPS porque Render gratis bloquea los puertos de SMTP, lo que descarta Gmail directo. Sin dominio propio, solo entrega al correo dueño de la cuenta de Resend. Recibe la foto, la dirección y el contacto del propietario; no recibe su RUT.
 
 ## Seguridad de la demo
 

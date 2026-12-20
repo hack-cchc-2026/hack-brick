@@ -11,7 +11,7 @@ Proyecto del equipo Hack&Brick para el Hack 2026 CChC. En esta etapa cubre cerá
 1. **El propietario** revisa cada recinto con una guía y envía una foto.
 2. **El agente** clasifica la falla con un [catálogo de 16 tipos](docs/catalogo-fallas.md) y sugiere severidad, causa y reparación.
 3. **El administrador** recibe la solicitud en unos segundos. Aprueba la foto o pide otra.
-4. **El sistema propone un subcontratista** según plazos cumplidos, rechazos y carga de trabajo. El administrador lo aprueba o pide el siguiente.
+4. **El sistema propone un subcontratista** según plazos cumplidos, rechazos y carga de trabajo. El administrador lo aprueba o pide el siguiente. Al aprobarlo, la orden de reparación sale por correo.
 5. **El propietario** envía la foto "después". El administrador cierra el caso o rechaza el servicio.
 6. **Con el caso cerrado**, se genera la ficha en PDF.
 
@@ -48,6 +48,8 @@ Completa `backend\.env`:
 | `DATABASE_URL` | Conexión a PostgreSQL, con el pooler de sesión de Supabase |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Proyecto y clave privada de Storage |
 | `SUPABASE_STORAGE_BUCKET` | Bucket privado para fotos y fichas. Debe existir |
+| `RESEND_API_KEY` | Clave de [Resend](https://resend.com/api-keys) para la orden por correo. Sin ella, se asigna igual y el historial lo indica |
+| `CORREO_DESTINO` | Correo que recibe las órdenes. Sin dominio propio, debe ser el de tu cuenta de Resend |
 | `CLAVE_ACCESO` | Clave para abrir la app desde otros dispositivos. Vacía, no pide clave |
 | `ESQUEMA_BD` | Esquema de las tablas. Debe empezar con `brickia` |
 
@@ -128,13 +130,13 @@ Las pruebas del flujo usan la base real en un esquema temporal, `brickia_pruebas
 
 - **No hay inicio de sesión.** Quien tenga el enlace puede actuar como administrador. No uses `npm.cmd run red` sin `CLAVE_ACCESO`.
 - Los propietarios, proyectos y subcontratistas son ficticios.
-- No se avisa a los subcontratistas por mensajería.
+- La orden de reparación llega a un solo correo del equipo, no a cada subcontratista.
 - Las medidas, el cruce con planos y las especificaciones técnicas aparecen como "Pendiente" en la ficha.
 
 ## Documentación
 
 - [Constitución](docs/constitution.md): principios del proyecto
 - [Plan técnico](docs/plan-demo.md): estados, API, datos y dependencias
-- [Panel del administrador](docs/specs/001-panel-administrador/spec.md) y [vista del propietario](docs/specs/002-vista-propietario/spec.md): especificaciones
+- [Panel del administrador](docs/specs/001-panel-administrador/spec.md) y [vista del propietario](docs/specs/002-vista-propietario/spec.md) y [orden por correo](docs/specs/003-correo-subcontratista/spec.md): especificaciones
 - [Interfaz](docs/interfaz-demo.md): cambio de rol, avisos y estilo
 - [AGENTS.md](AGENTS.md): reglas para colaborar
