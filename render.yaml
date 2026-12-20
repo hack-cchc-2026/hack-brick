@@ -1,0 +1,29 @@
+# Despliegue en Render. Las claves se escriben en su panel, nunca aquí.
+services:
+  - type: web
+    name: brickia
+    runtime: docker
+    plan: free # Para presentar conviene 0.5c-512mb: no se duerme y tiene más CPU
+    region: virginia # Junto a la base de datos de Supabase
+    branch: develop
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    envVars:
+      - key: CLAVE_ACCESO
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: brickia-evidencias
+      - key: ESQUEMA_BD
+        value: brickia
+      - key: GEMINI_MODELO
+        value: gemini-3.8-flash
+      - key: GEMINI_RESPALDO
+        value: gemini-3.1-flash-lite

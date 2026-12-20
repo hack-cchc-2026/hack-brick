@@ -1,0 +1,8 @@
+# Constitución de BrickIA
+
+1. **Stack simple.** Frontend en Vite + React, backend en FastAPI y Supabase como base de datos y almacenamiento; ninguna dependencia, framework o servicio externo nuevo entra sin justificación escrita en `docs/`. *Verificable:* `package.json` y `requirements.txt` solo contienen dependencias justificadas.
+2. **Spec antes que código.** Toda funcionalidad nace de una especificación en `docs/` (caso de uso y contrato de API) antes de programarse. *Verificable:* cada PR enlaza la spec que implementa; el código sin spec no se fusiona.
+3. **Lógica separada de la interfaz.** Las reglas de negocio (estados, permisos, plazos, acta) viven en servicios del backend; los componentes solo presentan datos y llaman a `frontend/src/api/`. *Verificable:* ningún componente de UI contiene reglas de estado ni llama a servicios externos.
+4. **Pruebas obligatorias.** Toda regla de negocio del backend tiene prueba automatizada, y ningún cambio se integra con pruebas o build en rojo. *Verificable:* `unittest` del backend y `npm run build` pasan antes de cada merge.
+5. **Persistencia auditable.** Todo dato se persiste a través del backend, y cada transición o edición de una observación queda registrada en su historial. *Verificable:* el frontend no contiene claves ni acceso directo a Supabase; cada mutación escribe en historial.
+6. **Idioma único: español.** Todo el código, incluidos identificadores, nombres de tablas y columnas, comentarios, mensajes de interfaz, errores de API y descripciones de commits, va en español. *Verificable:* la revisión de cada PR rechaza identificadores o mensajes en otro idioma.
