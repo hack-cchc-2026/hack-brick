@@ -1,6 +1,6 @@
 # Historial de versiones
 
-## Sin publicar
+## 0.2.0 (2026-12-20)
 
 - **Orden por correo:** al asignar un subcontratista, sus datos de trabajo llegan al correo configurado, con la foto de la falla.
 
