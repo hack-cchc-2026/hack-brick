@@ -7,12 +7,20 @@ import Administrador from "./vistas/Administrador.jsx";
 import Propietario from "./vistas/Propietario.jsx";
 
 const MEDIO_GIRO = 320;
+// El rol y la unidad quedan en la dirección: cada dispositivo conserva los suyos al recargar.
+const inicial = new URLSearchParams(location.search);
+
+function porProyecto(propietarios) {
+  const grupos = new Map();
+  for (const p of propietarios) grupos.set(p.proyecto, [...(grupos.get(p.proyecto) ?? []), p]);
+  return [...grupos];
+}
 
 export default function App() {
-  const [rol, setRol] = useState("propietario");
+  const [rol, setRol] = useState(inicial.get("vista") === "administrador" ? "administrador" : "propietario");
   const [fase, setFase] = useState("");
   const [giro, setGiro] = useState(0);
-  const [elegido, setElegido] = useState(null);
+  const [elegido, setElegido] = useState(Number(inicial.get("unidad")) || null);
   const [destino, setDestino] = useState(null);
   const [navegacion, setNavegacion] = useState(null);
   const temporizador = useRef();
@@ -24,6 +32,14 @@ export default function App() {
   const propietarios = inicio.datos?.propietarios ?? [];
   const actual = propietarios.find((p) => p.id === elegido) ?? propietarios.find((p) => p.fallas === 0) ?? propietarios[0];
   const esAdmin = rol === "administrador";
+  useEffect(() => {
+    if (!actual) return;
+    const direccion = new URL(location.href);
+    direccion.searchParams.set("vista", rol);
+    direccion.searchParams.set("unidad", actual.id);
+    history.replaceState(null, "", direccion);
+  }, [rol, actual]);
+
   const destinatario = esAdmin ? null : actual?.id;
 
   const bandeja = useDatos(
@@ -66,7 +82,7 @@ export default function App() {
             <span className="sesion-nombre">Inmobiliaria Demo SpA</span>
           ) : (
             <select aria-label="Unidad desde la que actúas" value={actual?.id ?? ""} onChange={(e) => setElegido(Number(e.target.value))}>
-              {[...Map.groupBy(propietarios, (p) => p.proyecto)].map(([proyecto, unidades]) => (
+              {porProyecto(propietarios).map(([proyecto, unidades]) => (
                 <optgroup key={proyecto} label={proyecto}>
                   {unidades.map((p) => (
                     <option key={p.id} value={p.id}>{`${p.nombre}, ${p.unidad}`}</option>

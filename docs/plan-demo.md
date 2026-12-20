@@ -67,4 +67,8 @@ Prefijo `/api`. Los errores responden `{"detail": "mensaje"}`: 404 no existe, 40
 
 ## Seguridad de la demo
 
-No hay autenticación: cualquiera que alcance el servidor puede actuar como administrador. Debe correr solo en el equipo de la presentación.
+No hay usuarios ni roles autenticados. Para abrirla en una red compartida se define `CLAVE_ACCESO`: una clave única que protege toda la API con una cookie. `POST /api/acceso` la recibe. Quien la tenga puede actuar con cualquiera de los dos roles. En Render la conexión es HTTPS y la clave es obligatoria; en una WiFi local es HTTP, sin cifrar.
+
+## Publicación
+
+Un solo servicio en Render entrega la API y la web compilada, así no hace falta CORS ni una segunda dirección. Debe correr una sola instancia: al iniciar, la API cierra los análisis que quedaron a medias. El celular achica la foto antes de enviarla.

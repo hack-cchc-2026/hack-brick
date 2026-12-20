@@ -99,6 +99,15 @@ class PruebasImagenes(unittest.TestCase):
         resultado = Image.open(BytesIO(imagenes.normalizar(foto("JPEG", (4000, 3000)))))
         self.assertEqual(resultado.size, (1600, 1200))
 
+    def test_respeta_la_orientacion_del_celular(self) -> None:
+        exif = Image.Exif()
+        exif[0x0112] = 6  # Girada 90 grados
+        salida = BytesIO()
+        Image.new("RGB", (4000, 3000), "white").save(salida, "JPEG", exif=exif)
+        resultado = Image.open(BytesIO(imagenes.normalizar(salida.getvalue())))
+        self.assertEqual(resultado.size, (1200, 1600))
+        self.assertFalse(resultado.getexif())
+
     def test_rechaza_archivos_invalidos(self) -> None:
         for contenido in (b"", b"esto no es una foto", foto("PNG")[:40], b"0" * (imagenes.TAMANO_MAXIMO + 1)):
             with self.assertRaises(ErrorNegocio):
@@ -160,6 +169,46 @@ class PruebasAgente(unittest.TestCase):
 
     def test_sin_respuesta_de_ninguno(self) -> None:
         self.assertIsNone(self._comparar_con(lambda *_: None))
+
+
+class PruebasPublicacion(unittest.TestCase):
+    def test_publicada_exige_clave(self) -> None:
+        for en_render, clave, falla in ((True, "", True), (True, "corta", True), (True, "ladrillo", False), (False, "", False)):
+            with (
+                self.subTest(en_render=en_render, clave=clave),
+                mock.patch("app.config.EN_RENDER", en_render),
+                mock.patch("app.config.CLAVE_ACCESO", clave),
+            ):
+                if falla:
+                    self.assertRaises(RuntimeError, config.exigir_clave_si_es_publica)
+                else:
+                    config.exigir_clave_si_es_publica()
+
+
+class PruebasAcceso(unittest.TestCase):
+    def setUp(self) -> None:
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+
+        self.api = TestClient(app)  # Sin contexto: no abre la base de datos.
+
+    def test_abierta_si_no_hay_clave(self) -> None:
+        with mock.patch("app.config.CLAVE_ACCESO", ""):
+            self.assertEqual(self.api.get("/api/salud").status_code, 200)
+
+    def test_exige_la_clave_en_toda_la_api(self) -> None:
+        with mock.patch("app.config.CLAVE_ACCESO", "ladrillo"):
+            for ruta in ("/api/salud", "/api/fallas", "/api/fotos/1", "/api/docs", "/api/openapi.json"):
+                self.assertEqual(self.api.get(ruta).status_code, 401, ruta)
+            self.assertEqual(self.api.post("/api/acceso", json={"clave": "otra"}).status_code, 401)
+            self.api.cookies.set("brickia_acceso", "falsa")
+            self.assertEqual(self.api.get("/api/salud").status_code, 401)
+            self.api.cookies.clear()
+            self.assertEqual(self.api.post("/api/acceso", json={"clave": "ladrillo"}).status_code, 204)
+            self.assertEqual(self.api.get("/api/salud").status_code, 200)
+        with mock.patch("app.config.CLAVE_ACCESO", "nueva"):
+            self.assertEqual(self.api.get("/api/salud").status_code, 401)
 
 
 if __name__ == "__main__":

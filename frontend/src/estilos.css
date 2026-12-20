@@ -168,6 +168,10 @@ a { color: var(--terracota); font-weight: 600; text-underline-offset: 0.2em; }
 .historial strong { font-weight: 600; }
 .historial span { color: var(--cafe); }
 
+/* Clave de acceso */
+.acceso { display: grid; place-items: center; min-height: 100dvh; padding: 1rem; background: var(--tinta); }
+.acceso form { display: grid; gap: 1.25rem; width: min(22rem, 100%); padding: 1.75rem; border-radius: 16px; background: var(--papel); }
+
 /* Propietario */
 .propietario { display: grid; gap: clamp(1.75rem, 4vw, 3rem); max-width: 68rem; margin: 0 auto; }
 .propietario > * { min-width: 0; }
